@@ -1,1 +1,1038 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 모션 그래픽 생성기 - 통합</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 16px;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            font-size: 16px;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .tab:hover {
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .tab.active {
+            color: #667eea;
+            background: white;
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .tab-badge {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            margin-left: 8px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+            min-height: 600px;
+        }
+
+        .input-panel {
+            padding: 30px;
+            background: #f8f9fa;
+            border-right: 1px solid #e0e0e0;
+        }
+
+        .output-panel {
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .api-key-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-bottom: 20px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .api-key-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .prompt-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 15px;
+            min-height: 120px;
+            resize: vertical;
+            margin-bottom: 15px;
+        }
+
+        .prompt-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .option-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .option-label {
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #555;
+        }
+
+        .option-select {
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .option-select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .generate-btn:active {
+            transform: translateY(0);
+        }
+
+        .generate-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .preview-container {
+            flex: 1;
+            background: #000;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            position: relative;
+            min-height: 300px;
+            overflow: hidden;
+        }
+
+        .preview-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: white;
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+            flex-direction: column;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .code-editor {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            max-height: 200px;
+            overflow-y: auto;
+            white-space: pre;
+            margin-bottom: 15px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .download-btn {
+            background: #28a745;
+            color: white;
+        }
+
+        .edit-btn {
+            background: #ffc107;
+            color: #333;
+        }
+
+        .examples {
+            margin-top: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .example-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #555;
+        }
+
+        .example-item {
+            padding: 8px 12px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .example-item:hover {
+            background: #e9ecef;
+        }
+
+        .spinner {
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .warning-box {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            color: #856404;
+        }
+
+        .info-box {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            color: #0c5460;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .input-panel {
+                border-right: none;
+                border-bottom: 1px solid #e0e0e0;
+            }
+
+            .tabs {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎨 AI 모션 그래픽 생성기</h1>
+            <p>텍스트로 설명하면 AI가 모션 그래픽을 자동 생성합니다</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" data-tab="css">
+                🎨 CSS 애니메이션
+                <span class="tab-badge">가볍고 빠름</span>
+            </button>
+            <button class="tab" data-tab="canvas">
+                🎬 Canvas 모션
+                <span class="tab-badge">복잡한 효과</span>
+            </button>
+            <button class="tab" data-tab="threejs">
+                🌐 Three.js 3D
+                <span class="tab-badge">고급 3D</span>
+            </button>
+        </div>
+
+        <!-- CSS Tab -->
+        <div class="tab-content active" id="css-content">
+            <div class="main-content">
+                <div class="input-panel">
+                    <div class="section-title">API 키 입력</div>
+                    <input 
+                        type="password" 
+                        class="api-key-input" 
+                        id="apiKey"
+                        placeholder="Anthropic API 키를 입력하세요 (sk-ant-...)"
+                    >
+
+                    <div class="info-box">
+                        ℹ️ CSS는 가장 가볍고 빠른 애니메이션입니다. 로고, 텍스트, 버튼 효과에 적합합니다.
+                    </div>
+
+                    <div class="section-title">모션 설명</div>
+                    <textarea 
+                        class="prompt-input" 
+                        id="cssPrompt"
+                        placeholder="원하는 모션 그래픽을 자연어로 설명해주세요"
+                    >부드러운 느낌의 로딩 애니메이션. 3개의 원이 순차적으로 위아래로 움직이며 페이드 인/아웃됩니다. 파스텔 톤 색상 사용.</textarea>
+
+                    <div class="options-grid">
+                        <div class="option-group">
+                            <label class="option-label">스타일</label>
+                            <select class="option-select" id="cssStyle">
+                                <option value="minimal">미니멀</option>
+                                <option value="colorful">화려함</option>
+                                <option value="tech">테크</option>
+                                <option value="emotional">감성</option>
+                            </select>
+                        </div>
+
+                        <div class="option-group">
+                            <label class="option-label">속도</label>
+                            <select class="option-select" id="cssSpeed">
+                                <option value="slow">느림</option>
+                                <option value="medium" selected>보통</option>
+                                <option value="fast">빠름</option>
+                            </select>
+                        </div>
+
+                        <div class="option-group">
+                            <label class="option-label">길이</label>
+                            <select class="option-select" id="cssDuration">
+                                <option value="3">3초</option>
+                                <option value="5" selected>5초</option>
+                                <option value="10">10초</option>
+                            </select>
+                        </div>
+
+                        <div class="option-group">
+                            <label class="option-label">해상도</label>
+                            <select class="option-select" id="cssResolution">
+                                <option value="1920x1080" selected>1920x1080</option>
+                                <option value="1080x1080">1080x1080</option>
+                                <option value="1080x1920">1080x1920</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button class="generate-btn" id="cssGenerateBtn">
+                        ✨ CSS 모션 생성하기
+                    </button>
+
+                    <div class="examples">
+                        <div class="example-title">💡 예제 프롬프트</div>
+                        <div class="example-item css-example" data-prompt="로고가 중앙에서 회전하며 등장한 후, 부드럽게 확대됩니다. 현대적이고 세련된 느낌.">로고 인트로</div>
+                        <div class="example-item css-example" data-prompt="네온 효과의 텍스트가 한 글자씩 타이핑되듯 나타납니다. 사이버펑크 스타일.">타이핑 텍스트</div>
+                        <div class="example-item css-example" data-prompt="여러 개의 카드가 아래에서 위로 순차적으로 나타나며 살짝 흔들립니다.">카드 등장</div>
+                        <div class="example-item css-example" data-prompt="그라데이션 배경이 천천히 변하며, 중앙의 원이 맥박처럼 커졌다 작아집니다.">배경 그라데이션</div>
+                    </div>
+                </div>
+
+                <div class="output-panel">
+                    <div class="section-title">미리보기</div>
+                    <div class="preview-container">
+                        <iframe id="cssPreview" class="preview-iframe"></iframe>
+                        <div class="loading-overlay" id="cssLoading">
+                            <div class="spinner"></div>
+                            <span>AI가 CSS 모션을 생성하고 있습니다...</span>
+                        </div>
+                    </div>
+
+                    <div class="section-title">생성된 코드</div>
+                    <div class="code-editor" id="cssCode">여기에 생성된 HTML 코드가 표시됩니다</div>
+
+                    <div class="action-buttons">
+                        <button class="action-btn download-btn" id="cssDownload">
+                            ⬇️ HTML 다운로드
+                        </button>
+                        <button class="action-btn edit-btn" id="cssEdit">
+                            ✏️ 코드 편집
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Canvas Tab -->
+        <div class="tab-content" id="canvas-content">
+            <div class="main-content">
+                <div class="input-panel">
+                    <div class="section-title">API 키 입력</div>
+                    <input 
+                        type="password" 
+                        class="api-key-input shared-api-key"
+                        placeholder="Anthropic API 키를 입력하세요 (sk-ant-...)"
+                    >
+
+                    <div class="info-box">
+                        ℹ️ Canvas는 복잡한 애니메이션과 물리 효과에 적합합니다. 파티클, 파동, 인터랙션 등을 구현합니다.
+                    </div>
+
+                    <div class="section-title">모션 설명</div>
+                    <textarea 
+                        class="prompt-input" 
+                        id="canvasPrompt"
+                        placeholder="Canvas로 구현할 모션을 설명해주세요"
+                    >수백 개의 작은 원 파티클이 화면 중앙에서 사방으로 퍼지며 날아갑니다. 각 파티클은 서로 다른 색상과 속도를 가지며, 중력의 영향을 받아 점차 아래로 떨어집니다.</textarea>
+
+                    <div class="options-grid">
+                        <div class="option-group">
+                            <label class="option-label">애니메이션 타입</label>
+                            <select class="option-select" id="canvasType">
+                                <option value="particles">파티클 시스템</option>
+                                <option value="physics">물리 효과</option>
+                                <option value="morphing">모핑 효과</option>
+                                <option value="waves">웨이브 패턴</option>
+                            </select>
+                        </div>
+
+                        <div class="option-group">
+                            <label class="option-label">복잡도</label>
+                            <select class="option-select" id="canvasComplexity">
+                                <option value="simple">간단</option>
+                                <option value="medium" selected>보통</option>
+                                <option value="complex">복잡</option>
+                            </select>
+                        </div>
+
+                        <div class="option-group">
+                            <label class="option-label">FPS</label>
+                            <select class="option-select" id="canvasFps">
+                                <option value="30">30 FPS</option>
+                                <option value="60" selected>60 FPS</option>
+                            </select>
+                        </div>
+
+                        <div class="option-group">
+                            <label class="option-label">해상도</label>
+                            <select class="option-select" id="canvasResolution">
+                                <option value="1920x1080" selected>1920x1080</option>
+                                <option value="1080x1080">1080x1080</option>
+                                <option value="1080x1920">1080x1920</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button class="generate-btn" id="canvasGenerateBtn">
+                        🚀 Canvas 모션 생성하기
+                    </button>
+
+                    <div class="examples">
+                        <div class="example-title">💡 예제 프롬프트</div>
+                        <div class="example-item canvas-example" data-prompt="여러 개의 원이 무작위로 화면을 떠다니며, 서로 가까워지면 선으로 연결됩니다. 네트워크 연결 느낌.">네트워크 연결</div>
+                        <div class="example-item canvas-example" data-prompt="중앙에서 파동이 퍼져나가며, 화면 가장자리에 닿으면 반사됩니다. 물결 효과.">파동 반사</div>
+                        <div class="example-item canvas-example" data-prompt="화면 전체에 별들이 반짝이며, 일부는 유성처럼 빠르게 지나갑니다. 우주 배경.">우주 별빛</div>
+                        <div class="example-item canvas-example" data-prompt="텍스트가 개별 픽셀로 흩어졌다가 다시 모여서 글자를 이룹니다.">픽셀 조립</div>
+                    </div>
+                </div>
+
+                <div class="output-panel">
+                    <div class="section-title">미리보기</div>
+                    <div class="preview-container">
+                        <iframe id="canvasPreview" class="preview-iframe"></iframe>
+                        <div class="loading-overlay" id="canvasLoading">
+                            <div class="spinner"></div>
+                            <span>AI가 Canvas 애니메이션을 생성하고 있습니다...</span>
+                        </div>
+                    </div>
+
+                    <div class="section-title">생성된 코드</div>
+                    <div class="code-editor" id="canvasCode">여기에 생성된 HTML 코드가 표시됩니다</div>
+
+                    <div class="action-buttons">
+                        <button class="action-btn download-btn" id="canvasDownload">
+                            ⬇️ HTML 다운로드
+                        </button>
+                        <button class="action-btn edit-btn" id="canvasEdit">
+                            ✏️ 코드 편집
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Three.js Tab -->
+        <div class="tab-content" id="threejs-content">
+            <div class="main-content">
+                <div class="input-panel">
+                    <div class="section-title">API 키 입력</div>
+                    <input 
+                        type="password" 
+                        class="api-key-input shared-api-key"
+                        placeholder="Anthropic API 키를 입력하세요 (sk-ant-...)"
+                    >
+
+                    <div class="warning-box">
+                        ⚠️ Three.js는 r128 버전을 사용합니다. CapsuleGeometry는 지원되지 않습니다.
+                    </div>
+
+                    <div class="section-title">3D 모션 설명</div>
+                    <textarea 
+                        class="prompt-input" 
+                        id="threejsPrompt"
+                        placeholder="Three.js로 구현할 3D 모션을 설명해주세요"
+                    >수십 개의 작은 정육면체가 3D 공간에 무작위로 배치되어 있습니다. 각 큐브는 서로 다른 속도로 회전하며, 카메라는 천천히 원형 궤도를 따라 이동합니다. 일부 큐브는 빛나는 재질을 가지고 있습니다.</textarea>
+
+                    <div class="options-grid">
+                        <div class="option-group">
+                            <label class="option-label">장면 타입</label>
+                            <select class="option-select" id="threejsScene">
+                                <option value="geometric">기하학적 도형</option>
+                                <option value="abstract">추상적 형태</option>
+                                <option value="particle3d">3D 파티클</option>
+                                <option value="morph3d">3D 모핑</option>
+                            </select>
+                        </div>
+
+                        <div class="option-group">
+                            <label class="option-label">카메라 무브</label>
+                            <select class="option-select" id="threejsCamera">
+                                <option value="static">고정</option>
+                                <option value="orbit" selected>오비트</option>
+                                <option value="zoom">줌 인/아웃</option>
+                                <option value="dynamic">역동적</option>
+                            </select>
+                        </div>
+
+                        <div class="option-group">
+                            <label class="option-label">조명 설정</label>
+                            <select class="option-select" id="threejsLighting">
+                                <option value="basic">기본</option>
+                                <option value="dramatic" selected>드라마틱</option>
+                                <option value="colorful">다채로운</option>
+                            </select>
+                        </div>
+
+                        <div class="option-group">
+                            <label class="option-label">재질 스타일</label>
+                            <select class="option-select" id="threejsMaterial">
+                                <option value="basic">기본</option>
+                                <option value="metallic">메탈릭</option>
+                                <option value="glass">유리</option>
+                                <option value="mixed" selected>혼합</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button class="generate-btn" id="threejsGenerateBtn">
+                        🎯 3D 모션 생성하기
+                    </button>
+
+                    <div class="examples">
+                        <div class="example-title">💡 예제 프롬프트</div>
+                        <div class="example-item threejs-example" data-prompt="거대한 구체 주위를 작은 토러스들이 공전하며, 각자 자전도 합니다. 우주 행성 시스템 느낌.">행성 시스템</div>
+                        <div class="example-item threejs-example" data-prompt="평면 그리드가 3D 웨이브를 만들며 물결칩니다. 높이에 따라 색상이 변합니다.">3D 웨이브</div>
+                        <div class="example-item threejs-example" data-prompt="DNA 이중나선 구조가 천천히 회전합니다. 반짝이는 파티클이 나선을 따라 움직입니다.">DNA 나선</div>
+                        <div class="example-item threejs-example" data-prompt="무수히 많은 선들이 3D 공간에서 흐르며, 터널을 통과하는 듯한 느낌을 줍니다.">터널 효과</div>
+                    </div>
+                </div>
+
+                <div class="output-panel">
+                    <div class="section-title">미리보기</div>
+                    <div class="preview-container">
+                        <iframe id="threejsPreview" class="preview-iframe"></iframe>
+                        <div class="loading-overlay" id="threejsLoading">
+                            <div class="spinner"></div>
+                            <span>AI가 3D 장면을 생성하고 있습니다...</span>
+                        </div>
+                    </div>
+
+                    <div class="section-title">생성된 코드</div>
+                    <div class="code-editor" id="threejsCode">여기에 생성된 HTML 코드가 표시됩니다</div>
+
+                    <div class="action-buttons">
+                        <button class="action-btn download-btn" id="threejsDownload">
+                            ⬇️ HTML 다운로드
+                        </button>
+                        <button class="action-btn edit-btn" id="threejsEdit">
+                            ✏️ 코드 편집
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 전역 변수
+        let generatedCodes = {
+            css: '',
+            canvas: '',
+            threejs: ''
+        };
+
+        // API 키 동기화
+        const mainApiKey = document.getElementById('apiKey');
+        const sharedApiKeys = document.querySelectorAll('.shared-api-key');
+
+        const savedKey = localStorage.getItem('anthropic_api_key');
+        if (savedKey) {
+            mainApiKey.value = savedKey;
+            sharedApiKeys.forEach(input => input.value = savedKey);
+        }
+
+        mainApiKey.addEventListener('input', (e) => {
+            const value = e.target.value;
+            localStorage.setItem('anthropic_api_key', value);
+            sharedApiKeys.forEach(input => input.value = value);
+        });
+
+        sharedApiKeys.forEach(input => {
+            input.addEventListener('input', (e) => {
+                const value = e.target.value;
+                localStorage.setItem('anthropic_api_key', value);
+                mainApiKey.value = value;
+                sharedApiKeys.forEach(other => other.value = value);
+            });
+        });
+
+        // 탭 전환
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                // 탭 활성화
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+
+                // 콘텐츠 전환
+                const tabName = tab.dataset.tab;
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                document.getElementById(`${tabName}-content`).classList.add('active');
+            });
+        });
+
+        // 예제 클릭 핸들러
+        document.querySelectorAll('.css-example').forEach(item => {
+            item.addEventListener('click', () => {
+                document.getElementById('cssPrompt').value = item.dataset.prompt;
+            });
+        });
+
+        document.querySelectorAll('.canvas-example').forEach(item => {
+            item.addEventListener('click', () => {
+                document.getElementById('canvasPrompt').value = item.dataset.prompt;
+            });
+        });
+
+        document.querySelectorAll('.threejs-example').forEach(item => {
+            item.addEventListener('click', () => {
+                document.getElementById('threejsPrompt').value = item.dataset.prompt;
+            });
+        });
+
+        // CSS 생성
+        document.getElementById('cssGenerateBtn').addEventListener('click', async () => {
+            await generateMotion('css', {
+                prompt: document.getElementById('cssPrompt').value,
+                style: document.getElementById('cssStyle').value,
+                speed: document.getElementById('cssSpeed').value,
+                duration: document.getElementById('cssDuration').value,
+                resolution: document.getElementById('cssResolution').value
+            });
+        });
+
+        // Canvas 생성
+        document.getElementById('canvasGenerateBtn').addEventListener('click', async () => {
+            await generateMotion('canvas', {
+                prompt: document.getElementById('canvasPrompt').value,
+                type: document.getElementById('canvasType').value,
+                complexity: document.getElementById('canvasComplexity').value,
+                fps: document.getElementById('canvasFps').value,
+                resolution: document.getElementById('canvasResolution').value
+            });
+        });
+
+        // Three.js 생성
+        document.getElementById('threejsGenerateBtn').addEventListener('click', async () => {
+            await generateMotion('threejs', {
+                prompt: document.getElementById('threejsPrompt').value,
+                scene: document.getElementById('threejsScene').value,
+                camera: document.getElementById('threejsCamera').value,
+                lighting: document.getElementById('threejsLighting').value,
+                material: document.getElementById('threejsMaterial').value
+            });
+        });
+
+        // 통합 생성 함수
+        async function generateMotion(type, options) {
+            const apiKey = mainApiKey.value.trim();
+            const prompt = options.prompt.trim();
+
+            if (!apiKey) {
+                alert('API 키를 입력해주세요');
+                return;
+            }
+
+            if (!prompt) {
+                alert('모션 설명을 입력해주세요');
+                return;
+            }
+
+            const button = document.getElementById(`${type}GenerateBtn`);
+            const loading = document.getElementById(`${type}Loading`);
+            const preview = document.getElementById(`${type}Preview`);
+            const codeEditor = document.getElementById(`${type}Code`);
+
+            button.disabled = true;
+            loading.classList.add('active');
+
+            try {
+                let systemPrompt, userPrompt;
+
+                if (type === 'css') {
+                    const [width, height] = options.resolution.split('x');
+                    systemPrompt = `당신은 시니어 프론트엔드 개발자이자 모션 그래픽 전문가입니다.
+사용자의 설명을 바탕으로 CSS 애니메이션을 사용한 웹 모션 그래픽을 생성합니다.
+
+핵심 원칙:
+- 순수 HTML과 CSS만 사용 (JavaScript 최소화)
+- @keyframes를 활용한 부드러운 애니메이션
+- 현대적이고 세련된 디자인
+- 즉시 실행 가능한 완전한 HTML 파일 생성
+- 불필요한 설명 없이 코드만 출력
+
+출력 형식:
+완전한 HTML 문서 (<!DOCTYPE html>부터 </html>까지)
+코드 블록 마크다운 없이 순수 HTML만 출력`;
+
+                    userPrompt = `다음 조건으로 CSS 모션 그래픽을 생성해주세요:
+
+모션 설명: ${prompt}
+
+옵션:
+- 스타일: ${options.style}
+- 속도: ${options.speed}
+- 전체 길이: ${options.duration}초
+- 해상도: ${width}x${height}px
+
+요구사항:
+1. 완전한 HTML 파일 (<!DOCTYPE html>로 시작)
+2. <style> 태그 안에 모든 CSS 포함
+3. @keyframes 애니메이션 사용
+4. 응답성 있는 디자인
+5. 부드러운 easing 함수 (cubic-bezier)
+6. 색상은 모던하고 조화롭게
+
+코드만 출력하세요. 설명이나 마크다운 불필요.`;
+
+                } else if (type === 'canvas') {
+                    const [width, height] = options.resolution.split('x');
+                    systemPrompt = `당신은 Canvas API 전문가이자 인터랙티브 모션 그래픽 개발자입니다.
+사용자의 설명을 바탕으로 HTML Canvas를 사용한 고급 애니메이션을 생성합니다.
+
+핵심 원칙:
+- requestAnimationFrame을 사용한 부드러운 애니메이션
+- 성능 최적화된 렌더링 루프
+- easing 함수 구현
+- 수학적/물리적 정확성
+- 즉시 실행 가능한 완전한 HTML 파일
+- 깔끔하고 주석이 있는 코드
+
+출력 형식:
+완전한 HTML 문서 (<!DOCTYPE html>부터 </html>까지)
+코드 블록 마크다운 없이 순수 HTML만 출력`;
+
+                    userPrompt = `다음 조건으로 Canvas 모션 그래픽을 생성해주세요:
+
+모션 설명: ${prompt}
+
+옵션:
+- 애니메이션 타입: ${options.type}
+- 복잡도: ${options.complexity}
+- 목표 FPS: ${options.fps}
+- 캔버스 크기: ${width}x${height}px
+
+요구사항:
+1. 완전한 HTML 파일 (<!DOCTYPE html>로 시작)
+2. Canvas API 사용 (2D context)
+3. requestAnimationFrame으로 애니메이션 루프
+4. 효율적인 렌더링 (불필요한 다시 그리기 방지)
+5. 반응형 캔버스 (window.innerWidth/Height 고려)
+6. 깔끔한 코드 구조 (클래스/함수 분리)
+7. 주석으로 핵심 로직 설명
+
+코드만 출력하세요. 설명이나 마크다운 불필요.`;
+
+                } else { // threejs
+                    systemPrompt = `당신은 Three.js 전문가이자 3D 모션 그래픽 아티스트입니다.
+사용자의 설명을 바탕으로 Three.js를 사용한 인터랙티브 3D 애니메이션을 생성합니다.
+
+핵심 원칙:
+- Three.js r128 버전 사용 (https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js)
+- CRITICAL: CapsuleGeometry는 r142 이상에서만 지원되므로 절대 사용 금지
+- 대신 CylinderGeometry, SphereGeometry, BoxGeometry 등 사용
+- Scene, Camera, Renderer의 올바른 설정
+- 조명과 재질의 적절한 조합
+- requestAnimationFrame을 통한 부드러운 애니메이션
+- 반응형 캔버스 (window resize 처리)
+- 즉시 실행 가능한 완전한 HTML
+
+출력 형식:
+완전한 HTML 문서 (<!DOCTYPE html>부터 </html>까지)
+코드 블록 마크다운 없이 순수 HTML만 출력`;
+
+                    userPrompt = `다음 조건으로 Three.js 3D 모션을 생성해주세요:
+
+모션 설명: ${prompt}
+
+옵션:
+- 장면 타입: ${options.scene}
+- 카메라 무브: ${options.camera}
+- 조명 설정: ${options.lighting}
+- 재질 스타일: ${options.material}
+
+요구사항:
+1. 완전한 HTML 파일 (<!DOCTYPE html>로 시작)
+2. Three.js r128 CDN 사용
+3. **CRITICAL: THREE.CapsuleGeometry 절대 사용 금지** (r128에서 지원 안 됨)
+4. 사용 가능한 Geometry: BoxGeometry, SphereGeometry, CylinderGeometry, TorusGeometry, PlaneGeometry 등
+5. Scene, PerspectiveCamera, WebGLRenderer 설정
+6. 적절한 조명 (AmbientLight, DirectionalLight, PointLight)
+7. 애니메이션 루프 (requestAnimationFrame)
+8. 창 크기 조절 대응 (window.addEventListener('resize'))
+9. 주석으로 주요 로직 설명
+
+코드만 출력하세요. 설명이나 마크다운 불필요.`;
+                }
+
+                const response = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-api-key': apiKey,
+                        'anthropic-version': '2023-06-01'
+                    },
+                    body: JSON.stringify({
+                        model: 'claude-sonnet-4-20250514',
+                        max_tokens: 4000,
+                        messages: [{
+                            role: 'user',
+                            content: userPrompt
+                        }],
+                        system: systemPrompt
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error?.message || '코드 생성 실패');
+                }
+
+                const data = await response.json();
+                let code = data.content[0].text;
+
+                // 코드 블록 제거
+                code = code.replace(/```html\n?/g, '').replace(/```\n?/g, '').trim();
+
+                // HTML 구조 확인
+                if (!code.includes('<!DOCTYPE html>')) {
+                    if (type === 'threejs') {
+                        code = `<!DOCTYPE html>\n<html>\n<head>\n<meta charset="UTF-8">\n<style>\nbody { margin: 0; overflow: hidden; }\ncanvas { display: block; }\n</style>\n<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>\n</head>\n<body>\n${code}\n</body>\n</html>`;
+                    } else if (type === 'canvas') {
+                        code = `<!DOCTYPE html>\n<html>\n<head>\n<meta charset="UTF-8">\n<style>\nbody { margin: 0; padding: 0; overflow: hidden; }\ncanvas { display: block; }\n</style>\n</head>\n<body>\n${code}\n</body>\n</html>`;
+                    } else {
+                        code = `<!DOCTYPE html>\n<html>\n<head>\n<meta charset="UTF-8">\n<style>\nbody { margin: 0; padding: 0; }\n</style>\n</head>\n<body>\n${code}\n</body>\n</html>`;
+                    }
+                }
+
+                generatedCodes[type] = code;
+
+                // 미리보기 업데이트
+                const blob = new Blob([code], { type: 'text/html' });
+                preview.src = URL.createObjectURL(blob);
+
+                // 코드 에디터 업데이트
+                codeEditor.textContent = code;
+
+            } catch (error) {
+                alert('오류 발생: ' + error.message);
+                console.error(error);
+            } finally {
+                button.disabled = false;
+                loading.classList.remove('active');
+            }
+        }
+
+        // 다운로드 핸들러
+        ['css', 'canvas', 'threejs'].forEach(type => {
+            document.getElementById(`${type}Download`).addEventListener('click', () => {
+                if (!generatedCodes[type]) {
+                    alert('먼저 모션을 생성해주세요');
+                    return;
+                }
+
+                const blob = new Blob([generatedCodes[type]], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${type}-motion.html`;
+                a.click();
+                URL.revokeObjectURL(url);
+            });
+
+            document.getElementById(`${type}Edit`).addEventListener('click', () => {
+                const editor = document.getElementById(`${type}Code`);
+                const currentCode = editor.textContent;
+                
+                const newCode = prompt('코드를 편집하세요:', currentCode);
+                if (newCode && newCode !== currentCode) {
+                    generatedCodes[type] = newCode;
+                    editor.textContent = newCode;
+                    
+                    const preview = document.getElementById(`${type}Preview`);
+                    const blob = new Blob([newCode], { type: 'text/html' });
+                    preview.src = URL.createObjectURL(blob);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
