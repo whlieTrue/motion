@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI 모션 그래픽 생성기 - 통합</title>
+    <title>AI 모션 그래픽 생성기 - Gemini</title>
     <style>
         * {
             margin: 0;
@@ -42,6 +42,20 @@
         .header p {
             opacity: 0.9;
             font-size: 16px;
+        }
+
+        .api-info {
+            background: rgba(255,255,255,0.2);
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        .api-info a {
+            color: white;
+            text-decoration: underline;
+            font-weight: 600;
         }
 
         .tabs {
@@ -362,6 +376,16 @@
             color: #0c5460;
         }
 
+        .success-box {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            color: #155724;
+        }
+
         @media (max-width: 1024px) {
             .main-content {
                 grid-template-columns: 1fr;
@@ -382,7 +406,13 @@
     <div class="container">
         <div class="header">
             <h1>🎨 AI 모션 그래픽 생성기</h1>
-            <p>텍스트로 설명하면 AI가 모션 그래픽을 자동 생성합니다</p>
+            <p>Google Gemini로 텍스트를 모션 그래픽으로 변환</p>
+            <div class="api-info">
+                ✨ <strong>무료 사용 가능!</strong> 
+                <a href="https://aistudio.google.com/app/apikey" target="_blank">
+                    Gemini API 키 발급받기 (무료)
+                </a>
+            </div>
         </div>
 
         <div class="tabs">
@@ -404,13 +434,20 @@
         <div class="tab-content active" id="css-content">
             <div class="main-content">
                 <div class="input-panel">
-                    <div class="section-title">API 키 입력</div>
+                    <div class="section-title">Gemini API 키</div>
                     <input 
                         type="password" 
                         class="api-key-input" 
                         id="apiKey"
-                        placeholder="Anthropic API 키를 입력하세요 (sk-ant-...)"
+                        placeholder="Google Gemini API 키를 입력하세요"
                     >
+
+                    <div class="success-box">
+                        🎉 Google Gemini는 무료로 사용할 수 있습니다! 
+                        <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color: #155724; text-decoration: underline;">
+                            여기서 발급
+                        </a>
+                    </div>
 
                     <div class="info-box">
                         ℹ️ CSS는 가장 가볍고 빠른 애니메이션입니다. 로고, 텍스트, 버튼 효과에 적합합니다.
@@ -504,11 +541,11 @@
         <div class="tab-content" id="canvas-content">
             <div class="main-content">
                 <div class="input-panel">
-                    <div class="section-title">API 키 입력</div>
+                    <div class="section-title">Gemini API 키</div>
                     <input 
                         type="password" 
                         class="api-key-input shared-api-key"
-                        placeholder="Anthropic API 키를 입력하세요 (sk-ant-...)"
+                        placeholder="Google Gemini API 키를 입력하세요"
                     >
 
                     <div class="info-box">
@@ -602,11 +639,11 @@
         <div class="tab-content" id="threejs-content">
             <div class="main-content">
                 <div class="input-panel">
-                    <div class="section-title">API 키 입력</div>
+                    <div class="section-title">Gemini API 키</div>
                     <input 
                         type="password" 
                         class="api-key-input shared-api-key"
-                        placeholder="Anthropic API 키를 입력하세요 (sk-ant-...)"
+                        placeholder="Google Gemini API 키를 입력하세요"
                     >
 
                     <div class="warning-box">
@@ -712,7 +749,7 @@
         const mainApiKey = document.getElementById('apiKey');
         const sharedApiKeys = document.querySelectorAll('.shared-api-key');
 
-        const savedKey = localStorage.getItem('anthropic_api_key');
+        const savedKey = localStorage.getItem('gemini_api_key');
         if (savedKey) {
             mainApiKey.value = savedKey;
             sharedApiKeys.forEach(input => input.value = savedKey);
@@ -720,14 +757,14 @@
 
         mainApiKey.addEventListener('input', (e) => {
             const value = e.target.value;
-            localStorage.setItem('anthropic_api_key', value);
+            localStorage.setItem('gemini_api_key', value);
             sharedApiKeys.forEach(input => input.value = value);
         });
 
         sharedApiKeys.forEach(input => {
             input.addEventListener('input', (e) => {
                 const value = e.target.value;
-                localStorage.setItem('anthropic_api_key', value);
+                localStorage.setItem('gemini_api_key', value);
                 mainApiKey.value = value;
                 sharedApiKeys.forEach(other => other.value = value);
             });
@@ -736,11 +773,9 @@
         // 탭 전환
         document.querySelectorAll('.tab').forEach(tab => {
             tab.addEventListener('click', () => {
-                // 탭 활성화
                 document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
                 tab.classList.add('active');
 
-                // 콘텐츠 전환
                 const tabName = tab.dataset.tab;
                 document.querySelectorAll('.tab-content').forEach(content => {
                     content.classList.remove('active');
@@ -801,13 +836,13 @@
             });
         });
 
-        // 통합 생성 함수
+        // 통합 생성 함수 (Gemini API 사용)
         async function generateMotion(type, options) {
             const apiKey = mainApiKey.value.trim();
             const prompt = options.prompt.trim();
 
             if (!apiKey) {
-                alert('API 키를 입력해주세요');
+                alert('Gemini API 키를 입력해주세요\n\n무료로 발급받기: https://aistudio.google.com/app/apikey');
                 return;
             }
 
@@ -825,11 +860,11 @@
             loading.classList.add('active');
 
             try {
-                let systemPrompt, userPrompt;
+                let systemInstruction, userPrompt;
 
                 if (type === 'css') {
                     const [width, height] = options.resolution.split('x');
-                    systemPrompt = `당신은 시니어 프론트엔드 개발자이자 모션 그래픽 전문가입니다.
+                    systemInstruction = `당신은 시니어 프론트엔드 개발자이자 모션 그래픽 전문가입니다.
 사용자의 설명을 바탕으로 CSS 애니메이션을 사용한 웹 모션 그래픽을 생성합니다.
 
 핵심 원칙:
@@ -865,7 +900,7 @@
 
                 } else if (type === 'canvas') {
                     const [width, height] = options.resolution.split('x');
-                    systemPrompt = `당신은 Canvas API 전문가이자 인터랙티브 모션 그래픽 개발자입니다.
+                    systemInstruction = `당신은 Canvas API 전문가이자 인터랙티브 모션 그래픽 개발자입니다.
 사용자의 설명을 바탕으로 HTML Canvas를 사용한 고급 애니메이션을 생성합니다.
 
 핵심 원칙:
@@ -894,15 +929,15 @@
 1. 완전한 HTML 파일 (<!DOCTYPE html>로 시작)
 2. Canvas API 사용 (2D context)
 3. requestAnimationFrame으로 애니메이션 루프
-4. 효율적인 렌더링 (불필요한 다시 그리기 방지)
-5. 반응형 캔버스 (window.innerWidth/Height 고려)
-6. 깔끔한 코드 구조 (클래스/함수 분리)
+4. 효율적인 렌더링
+5. 반응형 캔버스
+6. 깔끔한 코드 구조
 7. 주석으로 핵심 로직 설명
 
 코드만 출력하세요. 설명이나 마크다운 불필요.`;
 
                 } else { // threejs
-                    systemPrompt = `당신은 Three.js 전문가이자 3D 모션 그래픽 아티스트입니다.
+                    systemInstruction = `당신은 Three.js 전문가이자 3D 모션 그래픽 아티스트입니다.
 사용자의 설명을 바탕으로 Three.js를 사용한 인터랙티브 3D 애니메이션을 생성합니다.
 
 핵심 원칙:
@@ -912,7 +947,7 @@
 - Scene, Camera, Renderer의 올바른 설정
 - 조명과 재질의 적절한 조합
 - requestAnimationFrame을 통한 부드러운 애니메이션
-- 반응형 캔버스 (window resize 처리)
+- 반응형 캔버스
 - 즉시 실행 가능한 완전한 HTML
 
 출력 형식:
@@ -932,32 +967,38 @@
 요구사항:
 1. 완전한 HTML 파일 (<!DOCTYPE html>로 시작)
 2. Three.js r128 CDN 사용
-3. **CRITICAL: THREE.CapsuleGeometry 절대 사용 금지** (r128에서 지원 안 됨)
+3. **CRITICAL: THREE.CapsuleGeometry 절대 사용 금지**
 4. 사용 가능한 Geometry: BoxGeometry, SphereGeometry, CylinderGeometry, TorusGeometry, PlaneGeometry 등
 5. Scene, PerspectiveCamera, WebGLRenderer 설정
-6. 적절한 조명 (AmbientLight, DirectionalLight, PointLight)
-7. 애니메이션 루프 (requestAnimationFrame)
-8. 창 크기 조절 대응 (window.addEventListener('resize'))
+6. 적절한 조명
+7. 애니메이션 루프
+8. 창 크기 조절 대응
 9. 주석으로 주요 로직 설명
 
 코드만 출력하세요. 설명이나 마크다운 불필요.`;
                 }
 
-                const response = await fetch('https://api.anthropic.com/v1/messages', {
+                // Gemini API 호출
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'x-api-key': apiKey,
-                        'anthropic-version': '2023-06-01'
                     },
                     body: JSON.stringify({
-                        model: 'claude-sonnet-4-20250514',
-                        max_tokens: 4000,
-                        messages: [{
-                            role: 'user',
-                            content: userPrompt
+                        contents: [{
+                            parts: [{
+                                text: userPrompt
+                            }]
                         }],
-                        system: systemPrompt
+                        systemInstruction: {
+                            parts: [{
+                                text: systemInstruction
+                            }]
+                        },
+                        generationConfig: {
+                            temperature: 0.7,
+                            maxOutputTokens: 8000,
+                        }
                     })
                 });
 
@@ -967,7 +1008,7 @@
                 }
 
                 const data = await response.json();
-                let code = data.content[0].text;
+                let code = data.candidates[0].content.parts[0].text;
 
                 // 코드 블록 제거
                 code = code.replace(/```html\n?/g, '').replace(/```\n?/g, '').trim();
@@ -993,7 +1034,7 @@
                 codeEditor.textContent = code;
 
             } catch (error) {
-                alert('오류 발생: ' + error.message);
+                alert('오류 발생: ' + error.message + '\n\nAPI 키가 올바른지 확인해주세요.');
                 console.error(error);
             } finally {
                 button.disabled = false;
